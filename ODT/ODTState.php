@@ -59,7 +59,9 @@ class ODTState
      * @return ODTStateElement|NULL
      */
     public function getCurrentListItem() {
-        return $this->findClosestWithClass ('list-item');
+        // A note is rendered into its own buffer. Its paragraphs cannot update
+        // the enclosing item's first/last paragraph or its byte offset.
+        return $this->findClosestWithClass ('list-item', 'text-note');
     }
 
     /**
@@ -189,13 +191,16 @@ class ODTState
      * Find the closest state with class $clazz.
      *
      * @param string $clazz
+     * @param string|null $stopAt Stop before looking outside an element of this class.
      * @return ODTStateEntry|NULL
      */
-    public function findClosestWithClass($clazz) {
+    public function findClosestWithClass($clazz, $stopAt=NULL) {
         for ($search = $this->size-1 ; $search > 0 ; $search--) {
-            if ($this->stack [$search]->getClass() == $clazz) {
+            $class = $this->stack [$search]->getClass();
+            if ($class == $clazz) {
                 return $this->stack [$search];
             }
+            if ($class === $stopAt) break;
         }
         // Nothing found.
         return NULL;

@@ -315,27 +315,35 @@ class ODTElementTable extends ODTStateElement implements iContainerAccess
         }
 
         $column = $data ['column'];
-        $cell = $data ['cell'];
+        $cell = $data ['cell'] ?? null;
 
-        $cell_style = $cell->getStyle();
+        $cell_style = isset($cell) ? $cell->getStyle() : null;
         $padding = 0;
-        if ($cell_style->getProperty('padding-left') != NULL
-            ||
-            $cell_style->getProperty('padding-right') != NULL) {
-            $value = $cell_style->getProperty('padding-left');
-            $value = $params->document->toPoints($value, 'y');
-            $value = trim ($value, 'pt');
-            $padding += $value;
-            $value = $cell_style->getProperty('padding-right');
-            $value = $params->document->toPoints($value, 'y');
-            $value = trim ($value, 'pt');
-            $padding += $value;
-        } else if ($cell_style->getProperty('padding') != NULL) {
-            $value = $cell_style->getProperty('padding');
-            $value = $params->document->toPoints($value, 'y');
-            $value = trim ($value, 'pt');
-            if (is_numeric($value)) {
-                $padding += 2 * $value;
+        if (isset($cell_style)) {
+            $padding_left = $cell_style->getProperty('padding-left');
+            $padding_right = $cell_style->getProperty('padding-right');
+            if ($padding_left !== NULL || $padding_right !== NULL) {
+                if ($padding_left !== NULL) {
+                    $value = $params->document->toPoints($padding_left, 'y');
+                    $value = trim((string) $value, 'pt');
+                    if (is_numeric($value)) {
+                        $padding += $value;
+                    }
+                }
+                if ($padding_right !== NULL) {
+                    $value = $params->document->toPoints($padding_right, 'y');
+                    $value = trim((string) $value, 'pt');
+                    if (is_numeric($value)) {
+                        $padding += $value;
+                    }
+                }
+            } else if ($cell_style->getProperty('padding') !== NULL) {
+                $value = $cell_style->getProperty('padding');
+                $value = $params->document->toPoints($value, 'y');
+                $value = trim((string) $value, 'pt');
+                if (is_numeric($value)) {
+                    $padding += 2 * $value;
+                }
             }
         }
 
@@ -344,9 +352,14 @@ class ODTElementTable extends ODTStateElement implements iContainerAccess
         $style_obj = $params->document->getStyle($style_name);
         $width = 0;
         if (isset($style_obj)) {
-            $width = $style_obj->getProperty('column-width');
-            $width = trim ($width, 'pt');
-            $width -= $padding;
+            $col_width = $style_obj->getProperty('column-width');
+            if ($col_width !== NULL) {
+                $col_width = $params->document->toPoints($col_width, 'x');
+                $col_width = trim((string) $col_width, 'pt');
+                if (is_numeric($col_width)) {
+                    $width = $col_width - $padding;
+                }
+            }
         }
 
         // Compare with total table width
